@@ -1,0 +1,29 @@
+services:
+  cassandra:
+    image: cassandra:5.0
+    ports:
+      - "127.0.0.1:9042:9042"
+    environment:
+      MAX_HEAP_SIZE: 512M
+      HEAP_NEWSIZE: 100M
+    volumes:
+      - cassandra_data:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "SHOW VERSION"]
+      interval: 15s
+      start_interval: 3s
+      start_period: 90s
+      timeout: 10s
+
+  loader:
+    image: python:3.14-slim
+    depends_on:
+      cassandra:
+        condition: service_healthy
+        restart: true
+    volumes:
+      - ./load.py:/load.py:ro
+    command: sh -c "pip install -q cassandra-driver==3.30.1 && python /load.py"
+
+volumes:
+  cassandra_data:
